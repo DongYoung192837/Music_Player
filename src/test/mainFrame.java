@@ -21,7 +21,7 @@ public class mainFrame extends JFrame {
     Clip clip;
     long pausePos = 0; // 노래가 멈춘 시간
 
-    class Song {
+    static class Song {
         String artist;
         String title;
         String imgPath;
@@ -38,12 +38,18 @@ public class mainFrame extends JFrame {
     Song[] songs = {
             new Song("프로미스나인", "stay this way", "src/test/img/stay this way.jpg","src/test/audio/프로미스나인 - Stay This Way .wav"),
             new Song("프로미스나인", "Feel good", "src/test/img/feelgood.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
-            new Song("프로미스나인", "like Better", "src/test/img/like better.jpg",""),
-            new Song("프로미스나인", "airplane mode", "src/test/img/airplane mode.jpg",""),
-            new Song("프로미스나인", "attitude", "src/test/img/attitude.jpg",""),
-            new Song("프로미스나인", "DM", "src/test/img/DM.jpg",""),
-            new Song("프로미스나인", "#menow", "src/test/img/attitude.jpg",""),
+            new Song("프로미스나인", "like Better", "src/test/img/like better.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
+            new Song("프로미스나여", "airplane mode", "src/test/img/airplane mode.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
+            new Song("프로미스나인", "attitude", "src/test/img/attitude.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
+            new Song("프로미스나여", "DM", "src/test/img/DM.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
+            new Song("프로미스나여", "#menow", "src/test/img/attitude.jpg","src/test/audio/프로미스나인 - Feel Good.wav"),
     };
+
+
+    Song[] currentList = songs; // 현재 선택된 플레이 리스트 배열
+    int currentListIndex = 0; // 현재 선택된 플레이리스트의 인덱스
+
+
 
     // 전역함수로 정의한 노래일시정지 기능
     public void pauseSong() {
@@ -95,7 +101,7 @@ public class mainFrame extends JFrame {
             add(MiniBar_Artist);
             MiniBar_SongButton = new JButton("▶");
             add(MiniBar_SongButton);
-            if(musicPlay == false){
+            if(!musicPlay){
                 MiniBar_SongButton.setVisible(false);
             }
 
@@ -103,7 +109,7 @@ public class mainFrame extends JFrame {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     JButton btn = (JButton)e.getSource();
-                    if(musicPlay == true) {
+                    if(musicPlay) {
                         musicPlay = false;
                         pauseSong();
                         btn.setText("▶");
@@ -126,7 +132,7 @@ public class mainFrame extends JFrame {
             Font TextSize = MiniBar_SongButton.getFont();
             MiniBar_SongButton.setFont(TextSize.deriveFont(15f));
             // 노래끄기 또는 노래재생
-            if(musicPlay == false){
+            if(!musicPlay){
                 MiniBar_SongButton.setText("▶");
             }else{
                 MiniBar_SongButton.setText("⏸");
@@ -161,15 +167,18 @@ public class mainFrame extends JFrame {
             SongDetailFrame songDetailFrame = null; // 자기 자신의 Frame
 
             //클래스 생성자, 이때 클래스를 만들 떄는 클릭된 패널의 노래정보와 패널이 클릭된 메인프레임의 정보를 매개변수로 받는다.
-            SongDetailFrame(Song song, JFrame mainFrame, int index1, MiniPlayerBar miniPlayerBar) {
+            SongDetailFrame(JFrame mainFrame, MiniPlayerBar miniPlayerBar) {
                 songDetailFrame = this;
                 setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
                 musicPlay = true;
-                index = index1;
+
+                if(currentListIndex >= currentList.length){
+                    currentListIndex = (currentListIndex + 1) % currentList.length;
+                }
 
 
                 try{
-                    file = new File(song.musicPath);
+                    file = new File(currentList[currentListIndex].musicPath);
                     AudioInputStream ais = AudioSystem.getAudioInputStream(file);
                     clip = AudioSystem.getClip();
                     clip.open(ais);   // 곡 로드
@@ -191,7 +200,7 @@ public class mainFrame extends JFrame {
                             @Override
                             public void actionPerformed(ActionEvent e) {
                                 if(miniPlayerBar != null){
-                                    miniPlayerBar.updateSong(song);
+                                    miniPlayerBar.updateSong(currentList[currentListIndex]);
                                 }
                                 songDetailFrame.setVisible(false); // 현재 만들어진 프레임을 안보이게 하고
                                 mainFrame.setVisible(true); // 메인프레임화면을 보이게 한다.
@@ -210,7 +219,7 @@ public class mainFrame extends JFrame {
 
                 // 노래재생 시간과 일치하게 움직이는 슬라이드 바 기능
                 class MusicOption3 extends JPanel{
-                    JSlider progressSlider;
+                    JSlider progressSlider = null;
                     MusicOption3(){
                         progressSlider = new JSlider(0, 1000);
 
@@ -237,10 +246,8 @@ public class mainFrame extends JFrame {
                                 if(musicPlay){
                                     clip.close();
                                 }
-                                if(index + 1 >= songs.length ){
-                                    index = songs.length -1;
-                                }
-                                new SongDetailFrame(songs[index+1], mainFrame, index+1, miniPlayerBar);
+                                currentListIndex = (currentListIndex + 1) % currentList.length;
+                                new SongDetailFrame(mainFrame, miniPlayerBar);
                                 songDetailFrame.setVisible(false);
                             }
                         });
@@ -251,7 +258,8 @@ public class mainFrame extends JFrame {
                                 if(musicPlay){
                                     clip.close();
                                 }
-                                new SongDetailFrame(songs[index-1], mainFrame, index-1, miniPlayerBar);
+                                currentListIndex = (currentListIndex - 1 + currentList.length) % currentList.length;
+                                new SongDetailFrame(mainFrame, miniPlayerBar);
                                 songDetailFrame.setVisible(false);
                             }
                         });
@@ -261,7 +269,7 @@ public class mainFrame extends JFrame {
                             @Override
                             public void actionPerformed(ActionEvent e) {
                                 JButton btn = (JButton)e.getSource();
-                                if(musicPlay == true) {
+                                if(musicPlay) {
                                     musicPlay = false;
                                     pauseSong();
                                     btn.setText("▶");
@@ -312,7 +320,7 @@ public class mainFrame extends JFrame {
                         imgAndArtistTitle.setBounds(15, 5, 380, 250);
 
                         // 표지
-                        albumIcon = new ImageIcon(song.imgPath);
+                        albumIcon = new ImageIcon(currentList[currentListIndex].imgPath);
                         albumImg = albumIcon.getImage();
                         scaledAlbumImg = albumImg.getScaledInstance(200, 200, Image.SCALE_SMOOTH);
                         scaledAlbumIcon = new ImageIcon(scaledAlbumImg);
@@ -321,14 +329,14 @@ public class mainFrame extends JFrame {
                         imgAndArtistTitle.add(albumLabel);
 
                         // 가수
-                        artist = new JLabel(song.artist);
+                        artist = new JLabel(currentList[currentListIndex].artist);
                         artist.setBounds(5, 210, 420, 20);
                         artist.setBackground(Color.LIGHT_GRAY);
                         artist.setOpaque(true);
                         imgAndArtistTitle.add(artist);
 
                         // 제목
-                        title = new JLabel(song.title);
+                        title = new JLabel(currentList[currentListIndex].title);
                         title.setBackground(Color.LIGHT_GRAY);
                         title.setOpaque(true);
                         title.setBounds(5, 230, 420, 20);
@@ -346,31 +354,22 @@ public class mainFrame extends JFrame {
                 setTitle("곡 상세 정보"); // 새롭게 만들어진 SongDetailFrame에 이름
                 setSize(420, 500); // 크기
                 setLayout(new BorderLayout(0, 10)); // 배치관리자 설정
+
                 add(new BackPanel(), BorderLayout.NORTH);
                 add(new subMainPanel(),BorderLayout.CENTER);
             }
         }
 
-
-
-
-
-
-
         // 메인패널
         class MainPanel extends JPanel {
-
+            JPanel contentPanel = null;
             MainPanel() {
                 setBackground(Color.lightGray);
                 setLayout(null);
 
-                JPanel SearchBar = new JPanel();
                 JPanel RecommendedSong = new JPanel();
 
-
-
                 // ===== 노래를 보여주는 패널 (스크롤 추가) =====
-
                 RecommendedSong.setBackground(Color.GRAY);
                 RecommendedSong.setBounds(10, 45, 380, 300);
                 RecommendedSong.setLayout(null);
@@ -382,21 +381,21 @@ public class mainFrame extends JFrame {
                 musicLabel.setOpaque(true);
                 RecommendedSong.add(musicLabel);
 
-                JPanel contentPanel = new JPanel();
+                contentPanel = new JPanel();
                 contentPanel.setLayout(null);
                 contentPanel.setBackground(Color.GRAY);
                 contentPanel.setPreferredSize(new Dimension(370, 7 * 45));
 
                 // 각종 노래정보, 앨범사진, 가수, 노래제목이 담겨있는 패널의 배열을 노래의 갯수만큼 만든다
-                JPanel[] musicInfos = new JPanel[songs.length];
+                JPanel[] musicInfos = new JPanel[currentList.length];
 
-                for (int i = 0; i < songs.length; i++) {
+                for (int i = 0; i < currentList.length; i++) {
                     musicInfos[i] = new JPanel();
                     musicInfos[i].setLayout(null);
                     musicInfos[i].setBackground(Color.LIGHT_GRAY);
                     musicInfos[i].setBounds(5, (i * 45), 370, 40);
 
-                    ImageIcon albumIcon = new ImageIcon(songs[i].imgPath);
+                    ImageIcon albumIcon = new ImageIcon(currentList[i].imgPath);
                     Image albumImg = albumIcon.getImage();
                     Image scaledAlbumImg = albumImg.getScaledInstance(40, 40, Image.SCALE_SMOOTH);
                     ImageIcon scaledAlbumIcon = new ImageIcon(scaledAlbumImg);
@@ -404,11 +403,11 @@ public class mainFrame extends JFrame {
                     albumLabel.setBounds(5, 0, 40, 40);
                     musicInfos[i].add(albumLabel);
 
-                    JLabel titleLabel = new JLabel(songs[i].title);
+                    JLabel titleLabel = new JLabel(currentList[i].title);
                     titleLabel.setBounds(50, 4, 310, 15);
                     musicInfos[i].add(titleLabel);
 
-                    JLabel artistLabel = new JLabel(songs[i].artist);
+                    JLabel artistLabel = new JLabel(currentList[i].artist);
                     artistLabel.setBounds(50, 23, 310, 13);
                     musicInfos[i].add(artistLabel);
 
@@ -419,14 +418,137 @@ public class mainFrame extends JFrame {
                             if(musicPlay){
                                 clip.close();
                             }
+                            currentList = songs;
+                            currentListIndex = index;
+
                             mainFrame.setVisible(false);
-                            miniPlayerBar.updateSong(songs[index]);
-                            new SongDetailFrame(songs[index], mainFrame, index, miniPlayerBar);
+                            miniPlayerBar.updateSong(currentList[currentListIndex]);
+                            new SongDetailFrame(mainFrame, miniPlayerBar);
                         }
                     });
                     contentPanel.add(musicInfos[i]);
                 }
 
+
+
+                class Searchbar extends JPanel{
+                    JTextField search_info = null;
+                    ImageIcon search_img = null, scaledIcon = null;
+                    Image img = null, scaledImg = null;
+                    JLabel imageLabel = null;
+
+                    Searchbar(){
+                        // 검색하는 텍스트 필드 추가
+                        search_info = new JTextField();
+                        search_info.setBounds(30, 1, 350, 28);
+                        add(search_info);
+
+                        // 검색창에 들어갈 이미지 추가
+                        search_img = new ImageIcon("src/test/img/돋보기.png");
+                        img = search_img.getImage();
+                        scaledImg = img.getScaledInstance(24, 24, Image.SCALE_SMOOTH);
+                        scaledIcon = new ImageIcon(scaledImg);
+                        imageLabel = new JLabel(scaledIcon);
+                        imageLabel.setOpaque(true);
+                        imageLabel.setBounds(0, 0, 30, 30);
+                        add(imageLabel);
+
+
+                        // 검색창 이벤트
+                        search_info.addActionListener(new AbstractAction() {
+                            private void updateMusicPanel(Song[] songsArray, int count, JPanel contentPanel, int[] originalIndexArr) {
+                                contentPanel.removeAll();
+
+                                if (count == 0) {
+                                    JLabel noResultLabel = new JLabel("검색 결과가 없습니다.");
+                                    noResultLabel.setHorizontalAlignment(JLabel.CENTER);
+                                    noResultLabel.setBounds(0, 0, 370, 45);
+                                    contentPanel.add(noResultLabel);
+                                } else {
+                                    // count만큼만 반복 (실제 검색된 노래만 표시)
+                                    for (int i = 0; i < count; i++) {
+
+                                        JPanel musicInfoPanel = new JPanel();
+                                        musicInfoPanel.setLayout(null);
+                                        musicInfoPanel.setBackground(Color.LIGHT_GRAY);
+                                        musicInfoPanel.setBounds(5, (i * 45), 370, 40);
+
+                                        // 앨범 이미지
+                                        ImageIcon albumIcon = new ImageIcon(currentList[i].imgPath);
+                                        Image albumImg = albumIcon.getImage();
+                                        Image scaledAlbumImg = albumImg.getScaledInstance(40, 40, Image.SCALE_SMOOTH);
+                                        ImageIcon scaledAlbumIcon = new ImageIcon(scaledAlbumImg);
+                                        JLabel albumLabel = new JLabel(scaledAlbumIcon);
+                                        albumLabel.setBounds(5, 0, 40, 40);
+                                        musicInfoPanel.add(albumLabel);
+
+                                        // 노래 제목
+                                        JLabel titleLabel = new JLabel(currentList[i].title);
+                                        titleLabel.setBounds(50, 4, 310, 15);
+                                        musicInfoPanel.add(titleLabel);
+
+                                        // 가수 이름
+                                        JLabel artistLabel = new JLabel(currentList[i].artist);
+                                        artistLabel.setBounds(50, 23, 310, 13);
+                                        musicInfoPanel.add(artistLabel);
+
+                                        // 클릭 이벤트
+                                        final int index = i;
+                                        musicInfoPanel.addMouseListener(new MouseAdapter() {
+                                            @Override
+                                            public void mouseClicked(MouseEvent e) {
+                                                if(musicPlay){
+                                                    clip.close();
+                                                }
+                                                currentListIndex = index;
+                                                currentList = songsArray;
+                                                mainFrame.setVisible(false);
+                                                new SongDetailFrame(mainFrame, miniPlayerBar);
+                                            }
+                                        });
+                                        contentPanel.add(musicInfoPanel);
+                                    }
+                                }
+                                contentPanel.setPreferredSize(new Dimension(370, Math.max(count * 45, 45)));
+                                contentPanel.revalidate();
+                                contentPanel.repaint();
+                            }
+
+
+                            // 이벤트 발생시 발생! =======================================================================================================
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                String searchKeyword = search_info.getText().trim();
+
+                                if (searchKeyword.isEmpty()) {
+                                    currentList = songs;
+                                    updateMusicPanel(currentList, currentList.length, contentPanel, null);
+                                } else {
+                                    Song[] searchResults = new Song[currentList.length];
+                                    int[] searchResultsIndex = new int[currentList.length];
+                                    int resultCount = 0;
+                                    for (int i = 0; i < currentList.length; i++) {
+                                        Song song = currentList[i];
+                                        if (song.title.contains(searchKeyword) || song.artist.contains(searchKeyword)) {
+                                            searchResults[resultCount] = song;
+                                            searchResultsIndex[resultCount] = i;
+                                            resultCount++;
+                                        }
+                                    }
+                                    Song[] saveArr = new Song[resultCount];
+                                    for(int i = 0; i < resultCount; i++){
+                                        saveArr[i] = searchResults[i];
+                                    }
+                                    currentList = saveArr;
+                                    updateMusicPanel(currentList, resultCount, contentPanel, searchResultsIndex);
+                                }
+                            }
+                        });
+                        setBackground(Color.BLACK);
+                        setBounds(10, 10, 380, 30);
+                        setLayout(null);
+                    }
+                }
 
 
                 contentPanel.setPreferredSize(new Dimension(370, songs.length * 45));
@@ -436,109 +558,9 @@ public class mainFrame extends JFrame {
                 scrollPane.setBounds(0, 35, 380, 265);
                 RecommendedSong.add(scrollPane);
 
-                SearchBar.setBackground(Color.BLACK);
-                SearchBar.setBounds(10, 10, 380, 30);
-                SearchBar.setLayout(null);
-
-                JTextField search_info = new JTextField();
-                search_info.setBounds(30, 1, 350, 28);
-                SearchBar.add(search_info);
-
-                ImageIcon search_img = new ImageIcon("src/test/img/돋보기.png");
-                Image img = search_img.getImage();
-                Image scaledImg = img.getScaledInstance(24, 24, Image.SCALE_SMOOTH);
-                ImageIcon scaledIcon = new ImageIcon(scaledImg);
-                JLabel imageLabel = new JLabel(scaledIcon);
-                imageLabel.setOpaque(true);
-                imageLabel.setBounds(0, 0, 30, 30);
-                SearchBar.add(imageLabel);
-
-                // 텍스트 필드에 엔터가 눌렸을 때 발생하는 이벤트 =======================================================================================================
-                search_info.addActionListener(new AbstractAction() {
-                    private void updateMusicPanel(Song[] songsArray, int count, JPanel contentPanel) {
-                        contentPanel.removeAll();
-
-                        if (count == 0) {
-                            JLabel noResultLabel = new JLabel("검색 결과가 없습니다.");
-                            noResultLabel.setHorizontalAlignment(JLabel.CENTER);
-                            noResultLabel.setBounds(0, 0, 370, 45);
-                            contentPanel.add(noResultLabel);
-                        } else {
-                            // count만큼만 반복 (실제 검색된 노래만 표시)
-                            for (int i = 0; i < count; i++) {
-                                Song song = songsArray[i];
-
-                                JPanel musicInfoPanel = new JPanel();
-                                musicInfoPanel.setLayout(null);
-                                musicInfoPanel.setBackground(Color.LIGHT_GRAY);
-                                musicInfoPanel.setBounds(5, (i * 45), 370, 40);
-
-                                // 앨범 이미지
-                                ImageIcon albumIcon = new ImageIcon(song.imgPath);
-                                Image albumImg = albumIcon.getImage();
-                                Image scaledAlbumImg = albumImg.getScaledInstance(40, 40, Image.SCALE_SMOOTH);
-                                ImageIcon scaledAlbumIcon = new ImageIcon(scaledAlbumImg);
-                                JLabel albumLabel = new JLabel(scaledAlbumIcon);
-                                albumLabel.setBounds(5, 0, 40, 40);
-                                musicInfoPanel.add(albumLabel);
-
-                                // 노래 제목
-                                JLabel titleLabel = new JLabel(song.title);
-                                titleLabel.setBounds(50, 4, 310, 15);
-                                musicInfoPanel.add(titleLabel);
-
-                                // 가수 이름
-                                JLabel artistLabel = new JLabel(song.artist);
-                                artistLabel.setBounds(50, 23, 310, 13);
-                                musicInfoPanel.add(artistLabel);
-
-                                // 클릭 이벤트
-                                final Song finalSong = song;
-                                musicInfoPanel.addMouseListener(new MouseAdapter() {
-                                    @Override
-                                    public void mouseClicked(MouseEvent e) {
-                                        if(musicPlay){
-                                            clip.close();
-                                        }
-                                        mainFrame.setVisible(false);
-                                        new SongDetailFrame(finalSong, mainFrame, 0, miniPlayerBar);
-                                    }
-                                });
-
-                                contentPanel.add(musicInfoPanel);
-                            }
-                        }
-
-                        contentPanel.setPreferredSize(new Dimension(370, Math.max(count * 45, 45)));
-                        contentPanel.revalidate();
-                        contentPanel.repaint();
-                    }
-
-
-                    // 이벤트 발생시 발생! =======================================================================================================
-                    @Override
-                    public void actionPerformed(ActionEvent e) {
-                        String searchKeyword = search_info.getText().trim();
-
-                        if (searchKeyword.isEmpty()) {
-                            updateMusicPanel(songs, songs.length, contentPanel);
-                        } else {
-                            Song[] searchResults = new Song[songs.length];
-                            int resultCount = 0;
-
-                            for (Song song : songs) {
-                                if (song.title.contains(searchKeyword) || song.artist.contains(searchKeyword)) {
-                                    searchResults[resultCount] = song;
-                                    resultCount++;
-                                }
-                            }
-                            updateMusicPanel(searchResults, resultCount, contentPanel);
-                        }
-                    }
-                });
 
                 RecommendedSong.setBounds(10, 45, 380, 300);
-                add(SearchBar);
+                add(new Searchbar());
                 add(RecommendedSong);
             }
         }
@@ -617,8 +639,10 @@ public class mainFrame extends JFrame {
                             if(musicPlay){
                                 clip.close();
                             }
+                            currentList = songs;
+                            currentListIndex = index1;
                             mainFrame.setVisible(false);
-                            new SongDetailFrame(songs[index1], mainFrame, index1, miniPlayerBar);
+                            new SongDetailFrame(mainFrame, miniPlayerBar);
                         }
                     });
 
@@ -688,7 +712,9 @@ public class mainFrame extends JFrame {
                             if(musicPlay){
                                 clip.close();
                             }
-                            new SongDetailFrame(song, mainFrame, index, miniPlayerBar );
+                            currentList = songs;
+                            currentListIndex = index;
+                            new SongDetailFrame(mainFrame,miniPlayerBar );
                             mainFrame.setVisible(false);
                         }
                     });
@@ -733,8 +759,10 @@ public class mainFrame extends JFrame {
                             if(musicPlay){
                                 clip.close();
                             }
+                            currentList = songs;
+                            currentListIndex = index;
                             mainFrame.setVisible(false);
-                            new SongDetailFrame(songs[index], mainFrame, index, miniPlayerBar);
+                            new SongDetailFrame(mainFrame, miniPlayerBar);
                         }
                     });
 
@@ -790,7 +818,9 @@ public class mainFrame extends JFrame {
                             if(musicPlay){
                                 clip.close();
                             }
-                            new SongDetailFrame(songs[index], mainFrame, index, miniPlayerBar);
+                            currentList = songs;
+                            currentListIndex = index;
+                            new SongDetailFrame(mainFrame, miniPlayerBar);
                             mainFrame.setVisible(false);
                         }
                     });
